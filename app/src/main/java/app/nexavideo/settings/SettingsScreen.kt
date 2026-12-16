@@ -31,7 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val categories = mapOf(
+val videoCategories = mapOf(
     "1" to "Cinema", "2" to "Automóveis", "10" to "Música", "15" to "Animais",
     "17" to "Esportes", "19" to "Viagens", "20" to "Jogos", "22" to "Pessoas",
     "23" to "Humor", "24" to "Entretenimento", "25" to "Notícias", "26" to "Estilo",
@@ -123,7 +123,7 @@ fun SettingsScreen(settings: Settings, library: Library, onKeyChanged: () -> Uni
         Text("Categorias favoritas")
         val selected = prefs.categories.split(',').filter(String::isNotBlank)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            categories.forEach { (id, name) ->
+            videoCategories.forEach { (id, name) ->
                 FilterChip(id in selected, {
                     change { old ->
                         val ids = old.categories.split(',').filter(String::isNotBlank)
