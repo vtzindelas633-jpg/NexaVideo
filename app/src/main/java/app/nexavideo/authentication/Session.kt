@@ -75,7 +75,10 @@ class Session @Inject constructor(@ApplicationContext private val context: Conte
         val result = credentials.getCredential(
             activity, GetCredentialRequest.Builder().addCredentialOption(option).build()
         ).credential
-        require(result is CustomCredential && result.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
+        require(result is CustomCredential && result.type in setOf(
+            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL,
+            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL
+        ))
         val account = GoogleIdTokenCredential.createFrom(result.data)
         profile.value = Profile(account.id, account.displayName, account.profilePictureUri?.toString())
     }

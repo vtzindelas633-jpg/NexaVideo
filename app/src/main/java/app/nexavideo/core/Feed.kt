@@ -8,6 +8,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nexavideo.*
 import app.nexavideo.designsystem.*
 import app.nexavideo.domain.*
@@ -87,6 +88,7 @@ fun Retry(message: String, retry: () -> Unit) {
 fun Feed(query: Query?, header: @Composable ColumnScope.() -> Unit = {}) {
     val vm = LocalModel.current
     val prefs = LocalPrefs.current
+    val access by vm.session.state.collectAsStateWithLifecycle()
     val scope = key(query) { rememberCoroutineScope() }
     val data = query?.let { pages(it) }
     val grid = prefs.grid && query?.source == Source.POPULAR
@@ -105,7 +107,7 @@ fun Feed(query: Query?, header: @Composable ColumnScope.() -> Unit = {}) {
                 items(data.rows, key = { it.kind.name + it.id }) { item ->
                     Column {
                         CardVideo(item, prefs.compact && !grid, prefs.saver) { vm.open(item) }
-                        if (query?.source == Source.MY_PLAYLISTS && vm.session.state.value.canWrite) {
+                        if (query?.source == Source.MY_PLAYLISTS && access.canWrite) {
                             var editing by remember { mutableStateOf(false) }
                             TextButton({ editing = true }) { Text("Editar nome") }
                             if (editing) EditDialog("Renomear playlist", item.title, 150, { editing = false }) {

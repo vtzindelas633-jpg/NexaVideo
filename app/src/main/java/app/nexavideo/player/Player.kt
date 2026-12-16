@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import androidx.core.net.toUri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -60,7 +61,7 @@ internal fun playbackError(code: String) = when (code) {
 @Composable
 fun Player(
     videoId: String,
-    modifier: Modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp).aspectRatio(16f / 9),
+    modifier: Modifier,
     startSeconds: Int = 0,
     autoplay: Boolean = false,
     onProgress: (Int) -> Unit = {}
@@ -75,7 +76,7 @@ fun Player(
             Column(Modifier.padding(12.dp)) {
                 Text(error.orEmpty())
                 TextButton({ attempt++ }) { Text("Tentar novamente") }
-                Button({ context.browse(Uri.parse("https://www.youtube.com/watch?v=$videoId")) }) {
+                Button({ context.browse("https://www.youtube.com/watch?v=$videoId".toUri()) }) {
                     Text("Abrir no YouTube")
                 }
             }

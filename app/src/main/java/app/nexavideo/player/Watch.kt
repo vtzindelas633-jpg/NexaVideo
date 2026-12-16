@@ -15,7 +15,7 @@ import app.nexavideo.domain.*
 import kotlinx.coroutines.launch
 
 @Composable
-fun Playback(video: Item, modifier: Modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp).aspectRatio(16f / 9)) {
+fun Playback(video: Item, modifier: Modifier) {
     val vm = LocalModel.current
     val prefs = LocalPrefs.current
     val scope = rememberCoroutineScope()
@@ -46,7 +46,7 @@ fun Watch(initial: Item, comments: Boolean) {
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight && maxWidth >= 540.dp
-        val media = remember(video.id) { movableContentOf<Item> { Playback(it) } }
+        val media = remember(video.id) { movableContentOf<Item> { Playback(it, Modifier.fillMaxWidth().heightIn(min = 200.dp).aspectRatio(16f / 9)) } }
         val info: @Composable () -> Unit = {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
