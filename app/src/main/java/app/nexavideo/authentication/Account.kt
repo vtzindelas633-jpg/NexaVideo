@@ -44,6 +44,7 @@ fun Account(session: Session) {
     var confirm by remember { mutableStateOf(false) }
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     var write by rememberSaveable { mutableStateOf(false) }
+    var clientId by rememberSaveable { mutableStateOf(BuildConfig.WEB_CLIENT_ID) }
     val enabled = !busy && pending == null
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         val email = pending
@@ -99,11 +100,14 @@ fun Account(session: Session) {
             Text("Conta Google", style = MaterialTheme.typography.titleLarge)
             Text("O login é opcional. Conecte seu perfil e depois escolha o acesso ao YouTube.")
             if (BuildConfig.WEB_CLIENT_ID.isBlank()) {
-                Text("Login indisponível nesta compilação. O responsável pelo APK precisa configurar WEB_CLIENT_ID.")
+                Text("Use o ID público do cliente Web do seu projeto Google Cloud. Não informe um segredo.")
+                OutlinedTextField(clientId, { clientId = it.trim().take(256) },
+                    label = { Text("ID do cliente Web") }, singleLine = true)
                 TextButton(onClick = { open(DOCS + "README.md") }) { Text("Ver configuração") }
-            } else {
+            }
+            if (clientId.matches(Regex("[a-zA-Z0-9_-]+[.]apps[.]googleusercontent[.]com"))) {
                 Button(
-                    onClick = { runAction { session.signIn(activity) } },
+                    onClick = { runAction { session.signIn(activity, clientId) } },
                     enabled = enabled,
                     contentPadding = PaddingValues(start = 2.dp, end = 16.dp),
                     colors = ButtonDefaults.buttonColors(Color(0xfff2f2f2), Color(0xff1f1f1f))
@@ -141,7 +145,7 @@ fun Account(session: Session) {
             }
             Text("A biblioteca local é compartilhada neste aparelho, mesmo após sair.", style = MaterialTheme.typography.bodySmall)
             Row {
-                TextButton(onClick = { runAction { session.signIn(activity) } }, enabled = enabled) { Text("Trocar conta") }
+                TextButton(onClick = { runAction { session.signIn(activity, clientId) } }, enabled = enabled) { Text("Trocar conta") }
                 TextButton(onClick = { runAction { session.signOut() } }, enabled = enabled) { Text("Sair") }
             }
             TextButton(onClick = { confirm = true }, enabled = enabled) {

@@ -6,14 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nexavideo.ai.Assistant
@@ -37,7 +34,9 @@ import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 @HiltAndroidApp
-class NexaApp : Application()
+class NexaApp : Application(), coil.ImageLoaderFactory {
+    override fun newImageLoader(): coil.ImageLoader = app.nexavideo.performance.imageLoader(this)
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -102,7 +101,10 @@ fun Nexa(vm: MainViewModel) {
     val screen = current.screen
     val canBack = vm.stack.size > 1
     BackHandler(canBack) { vm.back() }
-    LaunchedEffect(Unit) { delay(if (prefs.reduced || prefs.saver) 0 else 800); intro = false }
+    LaunchedEffect(prefs.reduced, prefs.saver, prefs.battery, prefs.motion) {
+        if (!prefs.reduced && !prefs.saver && !prefs.battery) delay((620 * prefs.motion).toLong())
+        intro = false
+    }
     var owner by remember { mutableStateOf(account.email) }
     LaunchedEffect(account.email, account.canRead) {
         if (owner != account.email || !account.canRead) {
@@ -112,7 +114,7 @@ fun Nexa(vm: MainViewModel) {
     }
     CompositionLocalProvider(LocalModel provides vm, LocalPrefs provides prefs) {
         NexaTheme(prefs) {
-            if (intro) Intro() else Scaffold(
+            Scaffold(
                 topBar = {
                     Box(Modifier.statusBarsPadding()) {
                         Header(screen.label, if (canBack) vm::back else null,
@@ -144,7 +146,7 @@ fun Nexa(vm: MainViewModel) {
                                     { vm.go(Screen.SEARCH, text = it) }, vm.catalog, vm::open)
                                 Screen.LIBRARY -> LibraryScreen(vm.library, vm::open)
                                 Screen.PROFILE -> Profile()
-                                Screen.SETTINGS -> SettingsScreen(vm.settings, vm.library) { vm.catalog.clearCache(); vm.revision++ }
+                                Screen.SETTINGS -> SettingsScreen(vm.settings, vm.library) { vm.catalog.clearCache(); vm.tab(0) }
                                 Screen.CHANNEL -> Channel(requireNotNull(current.item))
                                 Screen.WATCH -> Watch(requireNotNull(current.item), current.text == "comments")
                                 Screen.PLAYLIST -> Feed(Query(Source.PLAYLIST, id = requireNotNull(current.item).id)) {
@@ -155,6 +157,7 @@ fun Nexa(vm: MainViewModel) {
                     }
                 }
             }
+            if (intro) Intro()
         }
     }
 }

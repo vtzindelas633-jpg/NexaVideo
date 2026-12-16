@@ -52,6 +52,10 @@ fun Search(initial: String) {
         val value = text
         focus.clearFocus()
         expanded = false
+        youtubeId(value)?.let { id ->
+            vm.open(Item(id, "YouTube · $id", image = "https://i.ytimg.com/vi/$id/mqdefault.jpg"))
+            return
+        }
         scope.launch { vm.library.search(value) }
         query = Query(Source.SEARCH, normalizeSearch(value), kind = Kind.entries[type],
             category = if (type == 0) category else "", order = orders[order],
@@ -66,7 +70,7 @@ fun Search(initial: String) {
     }
     Feed(query) {
         OutlinedTextField(text, { text = it.take(300); query = null }, Modifier.fillMaxWidth(),
-            label = { Text("Pesquisar no YouTube") }, singleLine = true,
+            label = { Text("Buscar ou colar link do YouTube") }, singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { submit(text) }),
             trailingIcon = {

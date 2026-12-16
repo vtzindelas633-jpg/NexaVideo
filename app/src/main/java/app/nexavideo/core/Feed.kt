@@ -72,6 +72,9 @@ fun Retry(message: String, retry: () -> Unit) {
     val vm = LocalModel.current
     Column(Modifier.padding(vertical = 12.dp)) {
         Text(message, color = MaterialTheme.colorScheme.error)
+        if (message.contains("Adicione a chave")) {
+            TextButton({ vm.go(Screen.SEARCH) }) { Text("Abrir link do YouTube sem chave") }
+        }
         Row {
             TextButton(retry) { Text("Tentar de novo") }
             TextButton({ vm.go(Screen.SETTINGS) }) { Text("Configurar API") }
@@ -100,7 +103,17 @@ fun Feed(query: Query?, header: @Composable ColumnScope.() -> Unit = {}) {
             item(span = { GridItemSpan(maxLineSpan) }) { Column { header() } }
             if (data != null) {
                 items(data.rows, key = { it.kind.name + it.id }) { item ->
-                    CardVideo(item, prefs.compact && !grid, prefs.saver) { vm.open(item) }
+                    Column {
+                        CardVideo(item, prefs.compact && !grid, prefs.saver) { vm.open(item) }
+                        if (query?.source == Source.MY_PLAYLISTS && vm.session.state.value.canWrite) {
+                            var editing by remember { mutableStateOf(false) }
+                            TextButton({ editing = true }) { Text("Editar nome") }
+                            if (editing) EditDialog("Renomear playlist", item.title, 150, { editing = false }) {
+                                vm.catalog.renamePlaylist(item.id, it)
+                                scope.launch { data.fetch(true) }
+                            }
+                        }
+                    }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column {

@@ -9,7 +9,6 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
-import app.nexavideo.BuildConfig
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
@@ -70,9 +69,9 @@ class Session @Inject constructor(@ApplicationContext private val context: Conte
         }
     }
 
-    internal suspend fun signIn(activity: Activity) {
+    internal suspend fun signIn(activity: Activity, clientId: String) {
         if (state.value.email != null) signOut()
-        val option = GetSignInWithGoogleOption.Builder(BuildConfig.WEB_CLIENT_ID).build()
+        val option = GetSignInWithGoogleOption.Builder(clientId).build()
         val result = credentials.getCredential(
             activity, GetCredentialRequest.Builder().addCredentialOption(option).build()
         ).credential

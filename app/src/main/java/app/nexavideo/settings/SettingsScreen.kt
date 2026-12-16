@@ -44,6 +44,7 @@ private val palette = mapOf(
 )
 
 @Composable
+@OptIn(coil.annotation.ExperimentalCoilApi::class)
 fun SettingsScreen(settings: Settings, library: Library, onKeyChanged: () -> Unit) {
     val prefs by settings.prefs.collectAsStateWithLifecycle()
     val custom by settings.customKey.collectAsStateWithLifecycle(false)
