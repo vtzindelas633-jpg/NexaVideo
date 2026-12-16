@@ -10,6 +10,7 @@ import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -22,6 +23,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -96,6 +99,9 @@ private fun EmbeddedPlayer(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val progress by rememberUpdatedState(onProgress)
     var ready by remember { mutableStateOf(false) }
+    var visible by remember { mutableStateOf(false) }
+    var pendingPlay by remember { mutableStateOf(autoplay) }
+    var resumed by remember { mutableStateOf(false) }
     var exitFullScreen by remember { mutableStateOf<(() -> Unit)?>(null) }
     val web = remember {
         runCatching { WebView(context) }.getOrNull()
@@ -111,14 +117,27 @@ private fun EmbeddedPlayer(
             fail("O player demorou para responder. Verifique a conexão.")
         }
     }
+    // Only start scripted playback with a foreground, majority-visible player.
+    LaunchedEffect(ready, visible, resumed, exitFullScreen) {
+        if (ready && visible && resumed && pendingPlay) {
+            pendingPlay = false
+            web.evaluateJavascript("player.playVideo()", null)
+        } else if (ready && !visible && exitFullScreen == null) {
+            web.evaluateJavascript("pauseVideo()", null)
+        }
+    }
     DisposableEffect(web, lifecycle) {
         val listener = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
+                    resumed = false
                     web.evaluateJavascript("window.pauseVideo && pauseVideo()", null)
                     web.onPause()
                 }
-                Lifecycle.Event.ON_RESUME -> web.onResume()
+                Lifecycle.Event.ON_RESUME -> {
+                    web.onResume()
+                    resumed = true
+                }
                 else -> Unit
             }
         }
@@ -129,7 +148,10 @@ private fun EmbeddedPlayer(
         }
     }
     AndroidView(
-        modifier = modifier.background(Color.Black),
+        modifier = modifier.background(Color.Black).onGloballyPositioned {
+            val bounds = it.boundsInWindow()
+            visible = bounds.width * bounds.height > it.size.width.toFloat() * it.size.height / 2
+        },
         factory = {
             web.apply {
                 setBackgroundColor(android.graphics.Color.BLACK)
@@ -142,6 +164,10 @@ private fun EmbeddedPlayer(
                     mediaPlaybackRequiresUserGesture = !autoplay
                 }
                 webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        fail(playbackError("renderer"))
+                        return true
+                    }
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         if (!request.isForMainFrame) return false
                         if (request.url.scheme == "https") context.browse(request.url)
@@ -188,7 +214,7 @@ private fun EmbeddedPlayer(
                 }
                 // YouTube requires the application's HTTPS origin as HTTP Referer.
                 val origin = "https://${context.packageName}"
-                loadDataWithBaseURL("$origin/", html(id, origin, start, autoplay), "text/html", "UTF-8", null)
+                loadDataWithBaseURL("$origin/", html(id, origin, start), "text/html", "UTF-8", null)
             }
         },
         onRelease = {
@@ -202,7 +228,7 @@ private fun EmbeddedPlayer(
     )
 }
 
-private fun html(id: String, origin: String, start: Int, autoplay: Boolean) = """
+private fun html(id: String, origin: String, start: Int) = """
 <!doctype html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -218,7 +244,7 @@ function pauseVideo() {
 function onYouTubeIframeAPIReady(){
     player = new YT.Player('video', {
         videoId:'$id',width:'100%',height:'100%',
-        playerVars:{origin:'$origin',playsinline:1,controls:1,autoplay:${if (autoplay) 1 else 0},start:${start.coerceAtLeast(0)}},
+        playerVars:{origin:'$origin',playsinline:1,controls:1,autoplay:0,start:${start.coerceAtLeast(0)}},
         events:{
             onReady(){ document.title='ready'; },
             onError(e){clearInterval(timer); document.title='error:'+e.data;},
