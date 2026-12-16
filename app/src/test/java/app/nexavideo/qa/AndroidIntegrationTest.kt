@@ -28,7 +28,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")
 class AndroidIntegrationTest {
-    @get:Rule val ui = createComposeRule()
+    // Queue recompositions on the test clock instead of resuming them inline
+    // when the background text analysis finishes during a frame.
+    @OptIn(ExperimentalTestApi::class)
+    @get:Rule val ui = createComposeRule(effectContext = kotlinx.coroutines.test.StandardTestDispatcher())
     private lateinit var db: NexaDatabase
     private lateinit var app: Application
     private lateinit var library: Library
