@@ -1,0 +1,7 @@
+<resources>
+    <style name="Nexa" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorAccent">#699AFF</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+</resources>

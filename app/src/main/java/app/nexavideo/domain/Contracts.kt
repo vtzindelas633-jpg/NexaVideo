@@ -34,11 +34,12 @@ data class Query(
     val duration: String = "",
     val after: String = "",
     val language: String = "pt"
-)
+) : java.io.Serializable
 
 data class Page(val items: List<Item>, val next: String? = null)
 
 interface Catalog {
+    fun clearCache() {}
     suspend fun load(query: Query, page: String? = null): Page
     suspend fun rate(video: String, like: Boolean)
     suspend fun liked(video: String): Boolean
