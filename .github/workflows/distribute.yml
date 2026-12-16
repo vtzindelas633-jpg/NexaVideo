@@ -1,0 +1,30 @@
+name: Publicar APK assinado v1.0.0
+on:
+  push:
+    branches: [distribution/v1.0.0]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'vtzindelas633-jpg/NexaVideo'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir integridade e certificado
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          echo '0ffedd4922fbccc8d6a46872fdfae26fce9033484b1f99731ff1631d0f0190cd  NexaVideo-v1.0.0.apk' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$signer" verify --print-certs NexaVideo-v1.0.0.apk > certificate.txt
+          grep -F 'SHA-256 digest: e1de4d47798be6835d6a4cb9c060ad2949dd64036f30bcb144be10eec278c5f1' certificate.txt
+      - name: Publicar a versão validada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 dist/NexaVideo-v1.0.0.apk dist/SHA256SUMS \
+            --target 7f23fd5d88cc76b5345bf67c6b4048787497eef3 \
+            --title 'NexaVideo v1.0.0 — Next Generation Edition' --notes-file dist/NOTES.md
