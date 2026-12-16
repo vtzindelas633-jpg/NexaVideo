@@ -1,9 +1,9 @@
 package app.nexavideo.library
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -109,8 +109,8 @@ fun LibraryScreen(library: Library, onOpen: (Item) -> Unit) {
 
 @Composable
 private fun Choices(options: List<String>, selected: String, select: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { FilterChip(it == selected, { select(it) }, { Text(it) }) }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(options, key = { it }) { FilterChip(it == selected, { select(it) }, { Text(it) }) }
     }
 }
 

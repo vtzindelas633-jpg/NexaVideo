@@ -29,7 +29,10 @@ data class Entry(
     val done: Boolean = false
 ) {
     fun item() = Item(id, title.ifBlank { "YouTube · $id" }, image = image, channel = channel)
-    fun updated(video: Item) = if (video.title == "YouTube · $id") this else copy(
+    // Local edits and progress writes must not extend the lifetime of stale metadata.
+    fun updated(video: Item) = if (video.title == "YouTube · $id" ||
+        (title == video.title && channel == video.channel && image == video.image)
+    ) this else copy(
         title = video.title, channel = video.channel, image = video.image,
         cached = System.currentTimeMillis()
     )
