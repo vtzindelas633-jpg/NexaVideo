@@ -24,3 +24,9 @@ Preferências, histórico de pesquisas e reprodução, favoritos, coleções, me
 Para apagar todo o armazenamento local, inclusive configurações, histórico e cache do player, abra **Configurações do Android → Aplicativos → NexaVideo → Armazenamento → Limpar dados** ou desinstale o app. Faça isso após revogar o acesso se também desejar desconectar o Google. Apagar o armazenamento não altera dados mantidos pelo YouTube.
 
 Para dúvidas sobre o app, procure os [mantenedores do projeto](https://github.com/vtzindelas633-jpg/NexaVideo/issues). As discussões são públicas. Nunca publique dados pessoais, chaves, e-mails ou tokens.
+
+## NexaAI
+
+O assistente local usa regras, sem enviar o texto da conversa a um serviço de IA. Consultas iniciadas com os botões de busca do assistente são enviadas ao YouTube. Coleções salvas permanecem na biblioteca do aparelho. A conversa e a configuração do proxy ficam em memória enquanto a tela está aberta.
+
+Ao optar pelo [Gemini](GEMINI.md) e confirmar o envio de uma mensagem, o servidor escolhido recebe o pedido, o token do proxy e dados técnicos da conexão, como o IP. O servidor de exemplo encaminha o pedido ao Google. O app não anexa automaticamente a conversa anterior, notas, conta, vídeos ou histórico. Confira as práticas de retenção do operador do servidor e os [termos de uso do Gemini](https://ai.google.dev/gemini-api/terms) antes do envio. Para solicitar exclusão de dados já transmitidos, procure os respectivos operadores. Não envie informações pessoais, credenciais ou material do YouTube.
