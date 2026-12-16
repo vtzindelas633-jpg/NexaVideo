@@ -11,7 +11,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
 import java.io.IOException
-import java.net.InterruptedIOException
+import java.io.InterruptedIOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 

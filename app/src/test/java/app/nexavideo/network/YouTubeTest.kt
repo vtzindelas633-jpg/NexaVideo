@@ -92,6 +92,21 @@ class YouTubeTest {
         assertEquals("Bearer second", server.takeRequest().getHeader("Authorization"))
     }
 
+    @Test fun subscriptionSampleUsesActualUploadPlaylistAndKeepsCursor() = runBlocking {
+        account = "test"
+        respond("""{"nextPageToken":"more","items":[{"id":"sub","snippet":{"resourceId":{"channelId":"channel"}}}]}""")
+        respond("""{"items":[{"contentDetails":{"relatedPlaylists":{"uploads":"uploads"}}}]}""")
+        respond("""{"items":[{"snippet":{"resourceId":{"videoId":"a"}}},{"snippet":{"resourceId":{"videoId":"b"}}}]}""")
+        respond("""{"items":[{"id":"a","snippet":{"publishedAt":"2026-01-01"}},{"id":"b","snippet":{"publishedAt":"2026-02-01"}}]}""")
+        val page = catalog.load(Query(Source.SUBSCRIPTION_VIDEOS))
+        assertEquals(listOf("b", "a"), page.items.map { it.id })
+        assertEquals("more", page.next)
+        assertEquals("5", server.takeRequest().requestUrl!!.queryParameter("maxResults"))
+        assertEquals("channel", server.takeRequest().requestUrl!!.queryParameter("id"))
+        assertEquals("uploads", server.takeRequest().requestUrl!!.queryParameter("playlistId"))
+        assertEquals("a,b", server.takeRequest().requestUrl!!.queryParameter("id"))
+    }
+
     @Test fun errorsAreActionableAndDoNotExposeApiPayloads() = runBlocking {
         respond("""{"error":{"errors":[{"reason":"quotaExceeded"}]}}""", 403)
         val quota = runCatching { catalog.load(Query(Source.LIVE)) }.exceptionOrNull()

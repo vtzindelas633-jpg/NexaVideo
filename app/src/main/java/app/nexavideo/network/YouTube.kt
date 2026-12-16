@@ -8,6 +8,9 @@ import app.nexavideo.settings.Settings
 import com.google.gson.JsonObject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -89,7 +92,7 @@ class YouTube internal constructor(
     }
 
     override suspend fun load(query: Query, page: String?): Page {
-        val personal = query.source in setOf(Source.LIKED, Source.SUBSCRIPTIONS, Source.MY_PLAYLISTS)
+        val personal = query.source in setOf(Source.LIKED, Source.SUBSCRIPTIONS, Source.SUBSCRIPTION_VIDEOS, Source.MY_PLAYLISTS)
         return execute(personal) { headers ->
             val reduced = saver()
             val key = Triple(query, page, reduced)
@@ -105,14 +108,17 @@ class YouTube internal constructor(
             var items = result.rows().mapNotNull { it.item(query.source, endpoint.kind, reduced) }
             // search.list and playlistItems.list do not include duration or statistics.
             // Enrich a complete page in one call, keeping the original order.
-            if (endpoint.kind == Kind.VIDEO && items.isNotEmpty() &&
-                endpoint.path in setOf("search", "playlistItems")) {
+            val subscriptions = query.source == Source.SUBSCRIPTION_VIDEOS
+            if (subscriptions && items.isNotEmpty()) items = uploads(headers, items)
+            if (items.isNotEmpty() && (subscriptions ||
+                    (endpoint.kind == Kind.VIDEO && endpoint.path in setOf("search", "playlistItems")))) {
                 val ids = items.map { it.id }.distinct().joinToString(",")
                 val details = Query(Source.VIDEO, id = ids).endpoint(null)
                 val videos = send(headers) { api.read(details.path, headers, details.params) }
                     .rows().mapNotNull { it.item(Source.VIDEO, Kind.VIDEO, reduced) }.associateBy { it.id }
                 items = items.mapNotNull { videos[it.id] }
             }
+            if (subscriptions) items = items.sortedByDescending { it.published }
             if (query.source == Source.SHORTS) {
                 items = items.filter {
                     !it.live && runCatching { Duration.parse(it.duration).seconds in 1..180 }.getOrDefault(false)
@@ -126,6 +132,26 @@ class YouTube internal constructor(
                 }
             }
             loaded
+        }
+    }
+
+    // A limited sample per group of five subscriptions. Never infer an official home feed.
+    private suspend fun uploads(headers: Map<String, String>, channels: List<Item>): List<Item> {
+        val params = mapOf("part" to "contentDetails", "id" to channels.joinToString(",") { it.id })
+        val playlists = send(headers) { api.read("channels", headers, params) }.rows().mapNotNull {
+            it.obj("contentDetails").obj("relatedPlaylists").str("uploads").ifBlank { null }
+        }.distinct().take(5)
+        return coroutineScope {
+            val parallel = Semaphore(2)
+            playlists.map { playlist ->
+                async {
+                    parallel.withPermit {
+                        val page = mapOf("part" to "snippet", "maxResults" to "2", "playlistId" to playlist)
+                        send(headers) { api.read("playlistItems", headers, page) }.rows()
+                            .mapNotNull { it.item(Source.PLAYLIST, Kind.VIDEO) }
+                    }
+                }
+            }.awaitAll().flatten()
         }
     }
 

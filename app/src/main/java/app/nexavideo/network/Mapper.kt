@@ -18,7 +18,7 @@ internal fun JsonObject.item(source: Source, kind: Kind, reduced: Boolean = fals
     val snippet = obj("snippet")
     val stats = obj("statistics")
     val id = when (source) {
-        Source.SUBSCRIPTIONS -> snippet.obj("resourceId").str("channelId")
+        Source.SUBSCRIPTIONS, Source.SUBSCRIPTION_VIDEOS -> snippet.obj("resourceId").str("channelId")
         Source.SEARCH, Source.SHORTS, Source.LIVE -> obj("id").str("${kind.name.lowercase()}Id")
         Source.PLAYLIST -> snippet.obj("resourceId").str("videoId")
         else -> str("id")
@@ -104,7 +104,8 @@ internal fun Query.endpoint(page: String?): Endpoint {
             }
             "search"
         }
-        Source.SUBSCRIPTIONS -> {
+        Source.SUBSCRIPTIONS, Source.SUBSCRIPTION_VIDEOS -> {
+            if (source == Source.SUBSCRIPTION_VIDEOS) params["maxResults"] = "5"
             params["mine"] = "true"
             params["order"] = "alphabetical"
             result = Kind.CHANNEL
