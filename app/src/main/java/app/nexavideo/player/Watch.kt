@@ -46,7 +46,7 @@ fun Watch(initial: Item, comments: Boolean) {
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight && maxWidth >= 540.dp
-        val media: @Composable () -> Unit = { Playback(video) }
+        val media = remember(video.id) { movableContentOf<Item> { Playback(it) } }
         val info: @Composable () -> Unit = {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,9 +90,9 @@ fun Watch(initial: Item, comments: Boolean) {
             }
         }
         if (wide) Row {
-            Box(Modifier.weight(1.15f)) { media() }
+            Box(Modifier.weight(1.15f)) { media(video) }
             Box(Modifier.weight(1f)) { info() }
-        } else Column { media(); Box(Modifier.weight(1f)) { info() } }
+        } else Column { media(video); Box(Modifier.weight(1f)) { info() } }
     }
     if (writing) EditDialog("Comentário público", "", 10000, { writing = false }) {
         vm.catalog.comment(video.id, it)
