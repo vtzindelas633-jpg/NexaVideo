@@ -147,8 +147,13 @@ class YouTube internal constructor(
                 async {
                     parallel.withPermit {
                         val page = mapOf("part" to "snippet", "maxResults" to "2", "playlistId" to playlist)
-                        send(headers) { api.read("playlistItems", headers, page) }.rows()
-                            .mapNotNull { it.item(Source.PLAYLIST, Kind.VIDEO) }
+                        try {
+                            send(headers) { api.read("playlistItems", headers, page) }.rows()
+                                .mapNotNull { it.item(Source.PLAYLIST, Kind.VIDEO) }
+                        } catch (_: MissingResource) {
+                            // A channel with no public uploads can lack a readable upload playlist.
+                            emptyList()
+                        }
                     }
                 }
             }.awaitAll().flatten()

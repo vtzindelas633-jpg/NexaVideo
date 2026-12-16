@@ -137,7 +137,7 @@ internal fun Query.endpoint(page: String?): Endpoint {
             params.remove("maxResults")
             params.remove("pageToken")
             params["regionCode"] = "BR"
-            params["hl"] = "pt_BR"
+            params["hl"] = language.ifBlank { "pt" }
             result = Kind.CATEGORY
             "videoCategories"
         }

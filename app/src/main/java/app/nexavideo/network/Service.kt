@@ -69,12 +69,15 @@ internal fun androidHeaders(context: Context): Map<String, String> {
     return mapOf("X-Android-Package" to name, "X-Android-Cert" to sha)
 }
 
+internal class MissingResource : IOException("Conteúdo privado, removido ou indisponível.")
+
 internal fun apiFailure(response: Response<*>): IOException {
     val reason = runCatching {
         val error = JsonParser.parseString(response.errorBody()?.string()).asJsonObject.getAsJsonObject("error")
         error.getAsJsonArray("errors")?.firstOrNull()?.asJsonObject?.get("reason")?.asString
             ?: error.get("status")?.asString
     }.getOrNull()
+    if (response.code() == 404) return MissingResource()
     return IOException(when {
         response.code() == 401 -> "Autorização expirada. Autorize sua conta novamente."
         response.code() == 429 || reason in setOf("quotaExceeded", "dailyLimitExceeded",
@@ -87,7 +90,6 @@ internal fun apiFailure(response: Response<*>): IOException {
         reason in setOf("keyInvalid", "accessNotConfigured", "ipRefererBlocked", "API_KEY_INVALID") ->
             "Confira a chave, a ativação da YouTube Data API e as restrições de aplicativo."
         response.code() == 403 -> "Acesso negado. Verifique as permissões e a configuração da API."
-        response.code() == 404 -> "Conteúdo privado, removido ou indisponível."
         response.code() >= 500 -> "O YouTube está indisponível. Tente novamente mais tarde."
         else -> "Pedido recusado pelo YouTube (${response.code()}). Confira os dados."
     })

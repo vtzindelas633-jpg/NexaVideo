@@ -107,6 +107,41 @@ class YouTubeTest {
         assertEquals("a,b", server.takeRequest().requestUrl!!.queryParameter("id"))
     }
 
+    @Test fun missingUploadPlaylistDoesNotBreakPaging() = runBlocking {
+        account = "test"
+        respond("""{"nextPageToken":"more","items":[{"id":"sub","snippet":{"resourceId":{"channelId":"channel"}}}]}""")
+        respond("""{"items":[{"contentDetails":{"relatedPlaylists":{"uploads":"uploads"}}}]}""")
+        respond("{}", 404)
+        assertEquals(Page(emptyList(), "more"), catalog.load(Query(Source.SUBSCRIPTION_VIDEOS)))
+    }
+
+    @Test fun mutationsSendOnlyIntendedFields() = runBlocking {
+        account = "test"
+        respond("""{"id":"PL"}""")
+        assertEquals("PL", catalog.createPlaylist("Pessoal"))
+        val playlist = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject
+        assertEquals("private", playlist.obj("status").str("privacyStatus"))
+        respond("""{"id":"item"}""")
+        catalog.add("PL", "video")
+        val added = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject.obj("snippet")
+        assertEquals("video", added.obj("resourceId").str("videoId"))
+        assertEquals("PL", added.str("playlistId"))
+        respond("""{"id":"comment"}""")
+        catalog.comment("video", " Minha opinião ")
+        val comment = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject.obj("snippet")
+        assertEquals("video", comment.str("videoId"))
+        assertEquals("Minha opinião", comment.obj("topLevelComment").obj("snippet").str("textOriginal"))
+        respond("""{"id":"sub"}""")
+        assertEquals("sub", catalog.subscribe("channel"))
+        val sub = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject
+        assertEquals("channel", sub.obj("snippet").obj("resourceId").str("channelId"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        catalog.unsubscribe("sub")
+        val deleted = server.takeRequest()
+        assertEquals("DELETE", deleted.method)
+        assertEquals("sub", deleted.requestUrl!!.queryParameter("id"))
+    }
+
     @Test fun errorsAreActionableAndDoNotExposeApiPayloads() = runBlocking {
         respond("""{"error":{"errors":[{"reason":"quotaExceeded"}]}}""", 403)
         val quota = runCatching { catalog.load(Query(Source.LIVE)) }.exceptionOrNull()
