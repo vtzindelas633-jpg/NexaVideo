@@ -63,6 +63,25 @@ class AndroidIntegrationTest {
         runBlocking { assertTrue(library.searches.first().isEmpty()) }
     }
 
+    @Test fun directPlaybackValidatesLinksAndAiAllowsLocalUseWithoutAKey() {
+        val offline = YouTube({ error("No external calls in tests") }, { "" }, { emptyMap() }, { null }, {})
+        val model = MainViewModel(library, Settings(app), Session(app), offline)
+        ui.setContent { Nexa(model) }
+        ui.mainClock.advanceTimeBy(1000)
+        ui.onNodeWithText("Abrir no NexaPlayer").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction()).performTextInput("https://youtu.be/A-b_0123456")
+        ui.onNodeWithText("Abrir no NexaPlayer").assertIsEnabled()
+        ui.onNodeWithText("NexaAI").performClick()
+        ui.onNodeWithText("Enviar local").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction()).performTextInput("Plano de estudos de astronomia")
+        ui.onNodeWithText("Enviar local").performClick()
+        ui.waitUntil(10000) {
+            ui.onAllNodesWithText("Limpar conversa e conexão").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText("Limpar conversa e conexão").performClick()
+        ui.onNodeWithText("Enviar local").assertIsNotEnabled()
+    }
+
     @Test fun roomPreservesUserDataWhileExpiringMetadataAndSupportsDeletion() = runBlocking {
         val video = Item("id", "Título")
         library.progress(video, 105)
